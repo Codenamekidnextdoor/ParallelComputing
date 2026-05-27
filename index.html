@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenMP & MPI — Revision Notes | COMS3008A</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1e2d45;
+  --omp: #00d4aa;
+  --omp-dim: #00d4aa22;
+  --mpi: #ff6b6b;
+  --mpi-dim: #ff6b6b22;
+  --gold: #fbbf24;
+  --gold-dim: #fbbf2418;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --code-bg: #0d1117;
+  --code-border: #1e3a5f;
+  --tag-green: #10b981;
+  --tag-blue: #3b82f6;
+  --tag-purple: #a855f7;
+  --tag-orange: #f97316;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Sora', sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  min-height: 100vh;
+}
+
+/* ─── HERO ─── */
+.hero {
+  background: linear-gradient(135deg, #0a0e1a 0%, #0f1e35 50%, #0a0e1a 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 60px 40px 50px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -100px; left: -100px;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, #00d4aa15 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  bottom: -100px; right: -50px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, #ff6b6b12 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-inner { max-width: 1100px; margin: 0 auto; position: relative; }
+.hero-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--omp);
+  margin-bottom: 16px;
+}
+.hero h1 {
+  font-size: clamp(32px, 5vw, 56px);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.hero h1 span.omp { color: var(--omp); }
+.hero h1 span.mpi { color: var(--mpi); }
+.hero-sub {
+  color: var(--text-muted);
+  font-size: 16px;
+  max-width: 600px;
+  margin-bottom: 28px;
+}
+.hero-tags { display: flex; gap: 10px; flex-wrap: wrap; }
+.hero-tag {
+  padding: 5px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+.hero-tag.green { background: #10b98118; color: var(--tag-green); border: 1px solid #10b98130; }
+.hero-tag.blue  { background: #3b82f618; color: var(--tag-blue);  border: 1px solid #3b82f630; }
+.hero-tag.purple{ background: #a855f718; color: var(--tag-purple);border: 1px solid #a855f730; }
+.hero-tag.orange{ background: #f9731618; color: var(--tag-orange);border: 1px solid #f9731630; }
+
+/* ─── LAYOUT ─── */
+.wrapper { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* ─── TOC ─── */
+.toc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 48px;
+}
+.toc h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+.toc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.toc-col { display: flex; flex-direction: column; gap: 6px; }
+.toc a {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 13px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+.toc a:hover { color: var(--text); background: var(--surface2); }
+.toc a .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-omp { background: var(--omp); }
+.dot-mpi { background: var(--mpi); }
+
+/* ─── SECTION HEADERS ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 56px 0 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.pill-omp { background: var(--omp-dim); color: var(--omp); border: 1px solid var(--omp); }
+.pill-mpi { background: var(--mpi-dim); color: var(--mpi); border: 1px solid var(--mpi); }
+.pill-gold{ background: var(--gold-dim); color: var(--gold); border: 1px solid var(--gold); }
+.section-header h2 {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-title .icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.icon-omp { background: var(--omp-dim); }
+.icon-mpi { background: var(--mpi-dim); }
+.icon-warn { background: #fbbf2418; }
+
+.card p, .card li { color: var(--text-muted); font-size: 14px; }
+.card ul { padding-left: 18px; }
+.card ul li { margin-bottom: 4px; }
+.card strong { color: var(--text); }
+
+/* ─── CODE BLOCKS ─── */
+.code-block {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  margin: 16px 0;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #0f1923;
+  border-bottom: 1px solid var(--code-border);
+}
+.code-header .filename {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.code-header .lang {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.lang-c { background: #1e3a5f; color: #60a5fa; }
+.lang-bash { background: #1a2e1a; color: #4ade80; }
+pre {
+  padding: 18px 20px;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #cdd9e5;
+}
+/* Syntax highlighting */
+.kw { color: #ff79c6; font-weight: 600; }
+.fn { color: #50fa7b; }
+.cm { color: #6272a4; font-style: italic; }
+.str{ color: #f1fa8c; }
+.num{ color: #bd93f9; }
+.pp { color: #ffb86c; }
+.tp { color: #8be9fd; }
+.omp-pragma { color: var(--omp); font-weight: 600; }
+.mpi-fn { color: var(--mpi); font-weight: 600; }
+
+/* ─── CONCEPT BOXES ─── */
+.concept {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.concept-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.concept-item .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.label-omp { color: var(--omp); }
+.label-mpi { color: var(--mpi); }
+.label-gold{ color: var(--gold); }
+.concept-item p { font-size: 13px; color: var(--text-muted); }
+
+/* ─── CALLOUTS ─── */
+.callout {
+  border-left: 3px solid;
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-size: 13.5px;
+}
+.callout-warn { border-color: #fbbf24; background: #fbbf2410; color: #fde68a; }
+.callout-tip  { border-color: var(--omp); background: var(--omp-dim); color: #99f6e4; }
+.callout-danger{ border-color: var(--mpi); background: var(--mpi-dim); color: #fecaca; }
+.callout-info { border-color: #3b82f6; background: #3b82f610; color: #bfdbfe; }
+.callout strong { color: inherit; font-weight: 700; }
+
+/* ─── TABLES ─── */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.tbl th {
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 700;
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.tbl td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  vertical-align: top;
+}
+.tbl td code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--omp);
+  background: var(--omp-dim);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.tbl td code.mpi-code {
+  color: var(--mpi);
+  background: var(--mpi-dim);
+}
+.tbl tr:last-child td { border-bottom: none; }
+
+/* ─── USE CASE BANNER ─── */
+.when-to-use {
+  display: flex;
+  gap: 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.when-icon { font-size: 20px; flex-shrink: 0; }
+.when-content strong { display: block; color: var(--gold); margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-family: 'JetBrains Mono', monospace; }
+.when-content p { color: var(--text-muted); }
+
+/* ─── DIVIDER ─── */
+.divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+/* ─── BREADCRUMB LABELS ─── */
+.construct-header {
+  margin: 32px 0 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.construct-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--omp);
+}
+.construct-name.mpi-name { color: var(--mpi); }
+.construct-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+@media(max-width:700px){
+  .toc-grid { grid-template-columns: 1fr; }
+  .concept { grid-template-columns: 1fr; }
+  .hero { padding: 40px 20px 36px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-label">COMS3008A · Parallel Computing · Exam Revision</div>
+    <h1><span class="omp">OpenMP</span> &amp; <span class="mpi">MPI</span><br>Revision Notes</h1>
+    <p class="hero-sub">Complete reference with annotated code examples, use cases, and exam-ready explanations for every construct.</p>
+    <div class="hero-tags">
+      <span class="hero-tag green">Shared Memory</span>
+      <span class="hero-tag blue">Distributed Memory</span>
+      <span class="hero-tag purple">Synchronisation</span>
+      <span class="hero-tag orange">Collective Ops</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrapper">
+
+<!-- TOC -->
+<div class="toc">
+  <h3>Contents</h3>
+  <div class="toc-grid">
+    <div class="toc-col">
+      <a href="#omp-overview"><span class="dot dot-omp"></span>1. OpenMP Overview & Model</a>
+      <a href="#omp-parallel"><span class="dot dot-omp"></span>2. Parallel Region & Clauses</a>
+      <a href="#omp-sync"><span class="dot dot-omp"></span>3. Synchronisation (critical, atomic, barrier)</a>
+      <a href="#omp-workshare"><span class="dot dot-omp"></span>4. Worksharing: for, sections, task, single</a>
+      <a href="#omp-schedule"><span class="dot dot-omp"></span>5. Schedule, Reduction, Collapse</a>
+      <a href="#omp-pitfalls"><span class="dot dot-omp"></span>6. Race Conditions & False Sharing</a>
+    </div>
+    <div class="toc-col">
+      <a href="#mpi-overview"><span class="dot dot-mpi"></span>7. MPI Overview & Init</a>
+      <a href="#mpi-p2p"><span class="dot dot-mpi"></span>8. Point-to-Point Communication</a>
+      <a href="#mpi-nonblock"><span class="dot dot-mpi"></span>9. Non-blocking & Overlap</a>
+      <a href="#mpi-collective"><span class="dot dot-mpi"></span>10. Collective Communication</a>
+      <a href="#mpi-derived"><span class="dot dot-mpi"></span>11. Derived Datatypes</a>
+      <a href="#cheatsheet"><span class="dot dot-mpi"></span>12. Quick Cheatsheet</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ OPENMP ══════════ -->
+
+<div class="section-header" id="omp-overview">
+  <span class="section-pill pill-omp">Part 1</span>
+  <h2>OpenMP — Shared Memory Programming</h2>
+</div>
+
+<div class="card">
+  <div class="card-title"><div class="icon icon-omp">🔀</div>What is OpenMP?</div>
+  <p>OpenMP (Open Multi-Processing) is an API for <strong>explicit shared-memory parallelism</strong> in C, C++, and Fortran. It consists of three parts:</p>
+  <ul style="margin-top:8px;">
+    <li><strong>Compiler Directives</strong> — <code style="color:var(--omp);background:var(--omp-dim);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">#pragma omp &lt;construct&gt;</code> annotations in source code</li>
+    <li><strong>Runtime Library Routines</strong> — functions like <code style="color:var(--omp);background:var(--omp-dim);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">omp_get_thread_num()</code></li>
+    <li><strong>Environment Variables</strong> — like <code style="color:var(--omp);background:var(--omp-dim);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">OMP_NUM_THREADS</code></li>
+  </ul>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-omp">Fork–Join Model</div>
+    <p>Program starts as a single <strong>master thread</strong>. At a <code>#pragma omp parallel</code> it <em>forks</em> a team; all threads execute the block; they <em>join</em> (synchronise & terminate) at the closing brace.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-omp">Thread-Based</div>
+    <p>Threads share the same <strong>address space</strong>. Communication is via <strong>shared variables</strong>. Each thread also has private stack variables. Number of threads typically equals core count.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-gold">Compile & Run</div>
+    <p>Compile: <code style="color:var(--gold);background:var(--gold-dim);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">gcc -fopenmp program.c -o prog</code><br>
+    Run: <code style="color:var(--gold);background:var(--gold-dim);padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace">./prog</code> or set <code>OMP_NUM_THREADS=8 ./prog</code></p>
+  </div>
+</div>
+
+<!-- ─── PARALLEL REGION ─── -->
+<div class="section-header" id="omp-parallel" style="margin-top:40px">
+  <span class="section-pill pill-omp">2</span>
+  <h2>Parallel Region &amp; Clauses</h2>
+</div>
+
+<div class="construct-header">
+  <span class="construct-name">#pragma omp parallel</span>
+  <span class="construct-desc">Creates a team of threads; every thread executes the block</span>
+</div>
+
+<div class="callout callout-tip">
+  <strong>Syntax:</strong> <code>#pragma omp parallel [num_threads(N)] [private(x)] [shared(y)] [firstprivate(z)] [default(none|shared)] [if(cond)]</code>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">hello_omp.c — simplest parallel program</span><span class="lang lang-c">C</span></div>
+  <pre><span class="pp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="str">&lt;omp.h&gt;</span>
+
+<span class="tp">int</span> <span class="fn">main</span>() {
+    <span class="cm">// num_threads clause sets team size to 4</span>
+    <span class="omp-pragma">#pragma omp parallel num_threads(4)</span>
+    {
+        <span class="cm">// omp_get_thread_num() returns THIS thread's ID (0 to N-1)</span>
+        <span class="tp">int</span> id = <span class="fn">omp_get_thread_num</span>();
+        <span class="cm">// omp_get_num_threads() returns TOTAL threads in team</span>
+        <span class="tp">int</span> total = <span class="fn">omp_get_num_threads</span>();
+        <span class="fn">printf</span>(<span class="str">"Hello from thread %d of %d\n"</span>, id, total);
+    } <span class="cm">// &lt;-- implicit barrier here: all threads join</span>
+    <span class="kw">return</span> <span class="num">0</span>;
+}</pre>
+</div>
+
+<div class="card">
+  <div class="card-title"><div class="icon icon-omp">📋</div>Data Scoping Clauses Explained</div>
+  <table class="tbl">
+    <tr><th>Clause</th><th>Meaning</th><th>Initial Value?</th></tr>
+    <tr><td><code>private(x)</code></td><td>Each thread gets its OWN copy of x. The original is not touched.</td><td>Undefined — you must initialise it yourself inside the region</td></tr>
+    <tr><td><code>firstprivate(x)</code></td><td>Like private, but each copy is initialised with the value x had before the region.</td><td>Copied from master thread's value</td></tr>
+    <tr><td><code>lastprivate(x)</code></td><td>Private copy, but after the loop the master's x gets the value from the last iteration.</td><td>Undefined at start</td></tr>
+    <tr><td><code>shared(x)</code></td><td>All threads share the SAME x. Writing requires synchronisation!</td><td>Existing value</td></tr>
+    <tr><td><code>default(none)</code></td><td>Forces programmer to explicitly scope EVERY variable — best practice.</td><td>—</td></tr>
+  </table>
+</div>
+
+<!-- π example -->
+<div class="construct-header">
+  <span class="construct-name">Classic Example:</span>
+  <span class="construct-desc">Computing π via numerical integration — shows parallelism + reduction</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">pi_parallel.c — parallel π with reduction clause</span><span class="lang lang-c">C</span></div>
+  <pre><span class="pp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+<span class="pp">#include</span> <span class="str">&lt;omp.h&gt;</span>
+<span class="pp">#define</span> NUM_STEPS <span class="num">1000000</span>
+
+<span class="tp">int</span> <span class="fn">main</span>() {
+    <span class="tp">double</span> step = <span class="num">1.0</span> / NUM_STEPS;
+    <span class="tp">double</span> sum = <span class="num">0.0</span>;
+
+    <span class="cm">// reduction(+:sum) — each thread has private copy of sum,</span>
+    <span class="cm">//   then all copies are added together at the end.</span>
+    <span class="cm">// This is the CORRECT way to avoid race conditions!</span>
+    <span class="omp-pragma">#pragma omp parallel for reduction(+:sum)</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; NUM_STEPS; i++) {
+        <span class="tp">double</span> x = (i + <span class="num">0.5</span>) * step;
+        sum += <span class="num">4.0</span> / (<span class="num">1.0</span> + x * x);
+        <span class="cm">// Each thread accumulates its own partial sum.</span>
+        <span class="cm">// No synchronisation needed during the loop!</span>
+    }
+
+    <span class="tp">double</span> pi = step * sum;
+    <span class="fn">printf</span>(<span class="str">"π ≈ %.15f\n"</span>, pi);
+    <span class="kw">return</span> <span class="num">0</span>;
+}</pre>
+</div>
+
+<div class="when-to-use">
+  <div class="when-icon">🎯</div>
+  <div class="when-content">
+    <strong>When to use parallel for + reduction</strong>
+    <p>Use when you have a loop where each iteration computes something that contributes to a single result (sum, max, min, product). The reduction clause handles thread-safe accumulation automatically without any mutex or critical section overhead.</p>
+  </div>
+</div>
+
+<!-- ─── SYNCHRONISATION ─── -->
+<div class="section-header" id="omp-sync" style="margin-top:40px">
+  <span class="section-pill pill-omp">3</span>
+  <h2>Synchronisation Constructs</h2>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-omp">critical</div>
+    <p>Only <strong>one thread at a time</strong> executes the block. Slowest but most general — protects any shared update.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-omp">atomic</div>
+    <p>Faster than critical. Only protects <strong>a single memory update</strong> (e.g. x += y). Hardware instruction used under the hood.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-omp">barrier</div>
+    <p>All threads <strong>wait</strong> here until every thread in the team has arrived. Use to ensure all threads finish phase A before any starts phase B.</p>
+  </div>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">sync_examples.c — critical, atomic, barrier</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ─── CRITICAL: only one thread updates 'result' at a time ───</span>
+<span class="tp">double</span> result = <span class="num">0.0</span>;
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="tp">double</span> B = <span class="fn">compute_local</span>();
+    <span class="omp-pragma">#pragma omp critical</span>  <span class="cm">// mutual exclusion block</span>
+    result += B;          <span class="cm">// only one thread enters at a time</span>
+}
+
+<span class="cm">// ─── ATOMIC: faster for a single += operation ───</span>
+<span class="tp">double</span> X = <span class="num">0.0</span>;
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="tp">double</span> tmp = <span class="fn">big_calc</span>();
+    <span class="omp-pragma">#pragma omp atomic</span>   <span class="cm">// protects only THIS one-line update</span>
+    X += tmp;             <span class="cm">// hardware atomic — faster than critical</span>
+}
+
+<span class="cm">// ─── BARRIER: phase synchronisation ───</span>
+<span class="tp">double</span> A[<span class="num">100</span>], B[<span class="num">100</span>];
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="tp">int</span> id = <span class="fn">omp_get_thread_num</span>();
+    A[id] = <span class="fn">compute_phase1</span>(id);  <span class="cm">// all threads compute phase 1</span>
+
+    <span class="omp-pragma">#pragma omp barrier</span>             <span class="cm">// ALL must reach here before any continues</span>
+
+    B[id] = <span class="fn">compute_phase2</span>(id, A); <span class="cm">// now A is fully populated, safe to use</span>
+}</pre>
+</div>
+
+<div class="callout callout-warn">
+  <strong>⚠ critical vs atomic:</strong> Use <code>atomic</code> when only doing one of: <code>x += y</code>, <code>x++</code>, <code>++x</code>, <code>x--</code>, <code>--x</code>, <code>x -= y</code>, etc. Use <code>critical</code> for multi-line or complex updates. Never use <code>atomic</code> for complex logic.
+</div>
+
+<!-- ─── WORKSHARING ─── -->
+<div class="section-header" id="omp-workshare" style="margin-top:40px">
+  <span class="section-pill pill-omp">4</span>
+  <h2>Worksharing Constructs</h2>
+</div>
+
+<div class="card">
+  <div class="card-title">📌 The Problem Worksharing Solves</div>
+  <p>A bare <code>#pragma omp parallel</code> makes <strong>every thread run the same code</strong>. Worksharing constructs <em>divide the work</em> so different threads do different chunks.</p>
+</div>
+
+<!-- FOR CONSTRUCT -->
+<div class="construct-header" id="omp-for">
+  <span class="construct-name">#pragma omp for</span>
+  <span class="construct-desc">Divides loop iterations across the thread team</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">vector_add.c — loop construct splits iterations</span><span class="lang lang-c">C</span></div>
+  <pre><span class="tp">int</span> A[N], B[N];
+
+<span class="cm">// Method 1: separate parallel + for directives</span>
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="omp-pragma">#pragma omp for</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; N; i++)
+        A[i] = A[i] + B[i];  <span class="cm">// iterations split: thread 0 does [0..N/4), thread 1 [N/4..N/2), etc.</span>
+}
+
+<span class="cm">// Method 2: shorthand — combined construct (PREFERRED)</span>
+<span class="omp-pragma">#pragma omp parallel for</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; N; i++)
+    A[i] = A[i] + B[i];</pre>
+</div>
+
+<div class="when-to-use">
+  <div class="when-icon">🎯</div>
+  <div class="when-content">
+    <strong>When to use for construct</strong>
+    <p>Use when you have a <strong>data-parallel loop</strong> where iterations are independent. Classic use cases: array operations, matrix multiplication (outer loop), image processing per pixel. Iterations must NOT have loop-carried dependencies.</p>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="section-header" id="omp-schedule" style="margin-top:40px">
+  <span class="section-pill pill-omp">5</span>
+  <h2>Schedule, Reduction &amp; Collapse</h2>
+</div>
+
+<div class="card">
+  <div class="card-title">📅 schedule() Clause</div>
+  <p>Controls <em>how</em> loop iterations are distributed to threads. The right choice depends on how much work each iteration does.</p>
+  <table class="tbl" style="margin-top:12px">
+    <tr><th>Schedule</th><th>How it works</th><th>Best when…</th></tr>
+    <tr><td><code>static[,chunk]</code></td><td>Distributes iterations in blocks of <em>chunk</em> in round-robin. Default chunk = N/threads.</td><td>All iterations take roughly the same time. Zero runtime overhead.</td></tr>
+    <tr><td><code>dynamic[,chunk]</code></td><td>Each thread grabs <em>chunk</em> iterations from a queue as it becomes free.</td><td>Iterations have variable/unpredictable cost. Handles load imbalance.</td></tr>
+    <tr><td><code>guided[,chunk]</code></td><td>Chunks start large and shrink as the loop progresses (down to <em>chunk</em>).</td><td>Load imbalance + want less overhead than dynamic at the start.</td></tr>
+    <tr><td><code>runtime</code></td><td>Schedule decided at runtime from <code>OMP_SCHEDULE</code> env variable.</td><td>Want to tune without recompiling.</td></tr>
+    <tr><td><code>auto</code></td><td>Compiler/runtime decides.</td><td>Lazy default when you trust the implementation.</td></tr>
+  </table>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">schedule_demo.c</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// static: chunk=100, so thread 0 → [0..99], thread 1 → [100..199], ..., wraps around</span>
+<span class="omp-pragma">#pragma omp parallel for schedule(static, 100)</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; N; i++) fast_work(i);
+
+<span class="cm">// dynamic: each thread grabs 1 iteration at a time — handles variable cost loops</span>
+<span class="omp-pragma">#pragma omp parallel for schedule(dynamic, 1)</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; N; i++) variable_cost_work(i);
+
+<span class="cm">// guided: starts with big chunks, shrinks — good middle ground</span>
+<span class="omp-pragma">#pragma omp parallel for schedule(guided)</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">0</span>; i &lt; N; i++) mixed_work(i);</pre>
+</div>
+
+<!-- COLLAPSE -->
+<div class="construct-header">
+  <span class="construct-name">collapse(n)</span>
+  <span class="construct-desc">Merges n nested loops into one for more parallel granularity</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">collapse_demo.c</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// Without collapse: only 2 (=m) iterations to distribute → poor parallelism</span>
+<span class="omp-pragma">#pragma omp parallel for</span>
+<span class="kw">for</span> (<span class="tp">int</span> k = <span class="num">0</span>; k &lt; m; k++)        <span class="cm">// m = 2</span>
+    <span class="kw">for</span> (<span class="tp">int</span> j = <span class="num">0</span>; j &lt; n; j++)    <span class="cm">// n = 5</span>
+        work(k, j);
+
+<span class="cm">// With collapse(2): treats as ONE loop of m*n=10 iterations → much better distribution</span>
+<span class="omp-pragma">#pragma omp parallel for collapse(2) schedule(static, 2)</span>
+<span class="kw">for</span> (<span class="tp">int</span> k = <span class="num">0</span>; k &lt; m; k++)
+    <span class="kw">for</span> (<span class="tp">int</span> j = <span class="num">0</span>; j &lt; n; j++)
+        work(k, j);
+<span class="cm">// Now: thread 0 → (k=0,j=0),(k=0,j=1)  thread 1 → (k=0,j=2),(k=0,j=3)  etc.</span></pre>
+</div>
+
+<!-- SECTIONS -->
+<div class="construct-header">
+  <span class="construct-name">#pragma omp sections / section</span>
+  <span class="construct-desc">Different threads execute different code blocks (task parallelism)</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">sections_demo.c — parallel quicksort halves</span><span class="lang lang-c">C</span></div>
+  <pre><span class="kw">void</span> <span class="fn">q_sort</span>(<span class="tp">int</span> left, <span class="tp">int</span> right, <span class="tp">float</span>* data) {
+    <span class="kw">if</span> (left &lt; right) {
+        <span class="tp">int</span> q = <span class="fn">partition</span>(left, right, data);
+
+        <span class="omp-pragma">#pragma omp parallel sections</span>
+        {
+            <span class="omp-pragma">#pragma omp section</span>
+            <span class="fn">q_sort</span>(left, q-<span class="num">1</span>, data);   <span class="cm">// thread A sorts left half</span>
+
+            <span class="omp-pragma">#pragma omp section</span>
+            <span class="fn">q_sort</span>(q+<span class="num">1</span>, right, data);  <span class="cm">// thread B sorts right half simultaneously</span>
+        } <span class="cm">// implicit barrier: both halves done before returning</span>
+    }
+}
+<span class="cm">// WHY sections? Each section is independent work. You assign DIFFERENT tasks</span>
+<span class="cm">// to different threads, unlike 'for' which splits one loop across threads.</span></pre>
+</div>
+
+<div class="when-to-use">
+  <div class="when-icon">🎯</div>
+  <div class="when-content">
+    <strong>sections vs for — when to choose which</strong>
+    <p><strong>Use <code>for</code></strong> when you have many iterations of the same type of work (data parallelism). <strong>Use <code>sections</code></strong> when you have a small number of distinct independent tasks (e.g., sort two halves, compute X and Y simultaneously). Sections are limited to as many threads as sections.</p>
+  </div>
+</div>
+
+<!-- TASK -->
+<div class="construct-header">
+  <span class="construct-name">#pragma omp task</span>
+  <span class="construct-desc">Creates independent units of deferred work — for irregular/recursive parallelism</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">task_examples.c — linked list & tree traversal</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ─── Linked list processing ───</span>
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="omp-pragma">#pragma omp single</span>  <span class="cm">// only ONE thread creates tasks (avoids duplicating work)</span>
+    {
+        <span class="tp">node</span>* p = list_head;
+        <span class="kw">while</span> (p) {
+            <span class="omp-pragma">#pragma omp task</span>      <span class="cm">// package this work as a task</span>
+            <span class="fn">processwork</span>(p);      <span class="cm">// any idle thread picks this up and executes it</span>
+            p = p-&gt;next;
+        }
+    }
+} <span class="cm">// implicit barrier at end of parallel: all tasks guaranteed complete</span>
+
+<span class="cm">// ─── Tree traversal ───</span>
+<span class="kw">void</span> <span class="fn">traverse</span>(<span class="tp">node</span>* p) {
+    <span class="kw">if</span> (p-&gt;left)
+        <span class="omp-pragma">#pragma omp task</span>   <span class="cm">// create a task for the left subtree</span>
+        <span class="fn">traverse</span>(p-&gt;left);
+
+    <span class="kw">if</span> (p-&gt;right)
+        <span class="omp-pragma">#pragma omp task</span>   <span class="cm">// create a task for the right subtree</span>
+        <span class="fn">traverse</span>(p-&gt;right);
+
+    <span class="omp-pragma">#pragma omp taskwait</span>  <span class="cm">// wait for BOTH children to finish before processing this node</span>
+    <span class="fn">process</span>(p-&gt;data);
+}</pre>
+</div>
+
+<div class="when-to-use">
+  <div class="when-icon">🎯</div>
+  <div class="when-content">
+    <strong>When to use task construct</strong>
+    <p>Use <code>task</code> for <strong>irregular parallelism</strong> — recursive algorithms, tree traversals, linked list processing — where you don't know the iteration count ahead of time. The runtime manages a task queue; idle threads grab and execute tasks. Use <code>taskwait</code> to synchronise child tasks.</p>
+  </div>
+</div>
+
+<!-- SINGLE -->
+<div class="construct-header">
+  <span class="construct-name">#pragma omp single</span>
+  <span class="construct-desc">Only ONE thread (whichever arrives first) executes this block</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">single_copyprivate.c</span><span class="lang lang-c">C</span></div>
+  <pre><span class="omp-pragma">#pragma omp parallel private(rate)</span>
+{
+    <span class="cm">// Only ONE thread reads/generates 'rate'...</span>
+    <span class="omp-pragma">#pragma omp single copyprivate(rate)</span>
+    {
+        rate = <span class="fn">rand</span>() * <span class="num">1.0</span> / RAND_MAX;  <span class="cm">// computed once</span>
+    }
+    <span class="cm">// ...then copyprivate BROADCASTS rate to all threads' private copies</span>
+    <span class="fn">printf</span>(<span class="str">"Thread %d got rate = %f\n"</span>, <span class="fn">omp_get_thread_num</span>(), rate);
+}
+<span class="cm">// WHY single? I/O, initialisation, task-creation loops should run ONCE not N times</span></pre>
+</div>
+
+<!-- ─── PITFALLS ─── -->
+<div class="section-header" id="omp-pitfalls" style="margin-top:40px">
+  <span class="section-pill pill-omp">6</span>
+  <h2>Race Conditions &amp; False Sharing</h2>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-mpi">Race Condition</div>
+    <p>Two threads read/write the <strong>same memory</strong> without synchronisation. Result is unpredictable. Fix: use <code>critical</code>, <code>atomic</code>, or <code>reduction</code>.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-mpi">False Sharing</div>
+    <p>Two threads write to <strong>different variables</strong> that happen to sit on the <strong>same cache line</strong>. Each write invalidates the other thread's cache — causes massive slowdown even with no logical sharing.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-mpi">Loop-Carried Dep.</div>
+    <p>Iteration N depends on result of iteration N−1. Cannot naively parallelize. Fix: reformulate the loop so each iteration is independent (e.g., express j as a function of i).</p>
+  </div>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">false_sharing_fix.c</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ✗ BAD: sum[] array is small → all elements on same cache line</span>
+<span class="cm">//   Thread 0 writes sum[0], Thread 1 writes sum[1] → false sharing!</span>
+<span class="tp">double</span> sum[NUM_THREADS];
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="tp">int</span> id = <span class="fn">omp_get_thread_num</span>();
+    <span class="kw">for</span> (<span class="tp">int</span> i = id; i &lt; N; i += NUM_THREADS)
+        sum[id] += data[i];  <span class="cm">// ← invalidates other threads' cache every write</span>
+}
+
+<span class="cm">// ✓ GOOD: use a local variable on each thread's stack (guaranteed separate cache line)</span>
+<span class="omp-pragma">#pragma omp parallel</span>
+{
+    <span class="tp">int</span> id = <span class="fn">omp_get_thread_num</span>();
+    <span class="tp">double</span> local_sum = <span class="num">0.0</span>;              <span class="cm">// ← stack variable, no false sharing</span>
+    <span class="kw">for</span> (<span class="tp">int</span> i = id; i &lt; N; i += NUM_THREADS)
+        local_sum += data[i];
+
+    <span class="omp-pragma">#pragma omp critical</span>
+    total += local_sum;                   <span class="cm">// only one atomic write needed at the end</span>
+}</pre>
+</div>
+
+<!-- ════════════════════════════════════ MPI ════════════════════ -->
+
+<hr class="divider">
+
+<div class="section-header" id="mpi-overview">
+  <span class="section-pill pill-mpi">Part 2</span>
+  <h2>MPI — Distributed Memory Programming</h2>
+</div>
+
+<div class="card">
+  <div class="card-title"><div class="icon icon-mpi">📨</div>What is MPI?</div>
+  <p>MPI (Message Passing Interface) is a <strong>library standard</strong> for communication between processes with <strong>separate address spaces</strong>. Each process has its own private memory — data exchange requires explicit <strong>send/receive calls</strong>. Used on clusters, supercomputers, and any multi-node system.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-mpi">Rank</div>
+    <p>Each process has a unique integer ID (0 to p−1) called its <strong>rank</strong>. Used to identify sender/receiver in all communications.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-mpi">Communicator</div>
+    <p>A group of processes that can communicate. <code>MPI_COMM_WORLD</code> = all processes. You can create sub-groups.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-gold">Compile & Run</div>
+    <p>Compile: <code style="color:var(--gold);font-family:'JetBrains Mono',monospace">mpicc prog.c -o prog</code><br>
+    Run 8 procs: <code style="color:var(--gold);font-family:'JetBrains Mono',monospace">mpiexec -n 8 ./prog</code></p>
+  </div>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">mpi_hello.c — minimal MPI program structure</span><span class="lang lang-c">C</span></div>
+  <pre><span class="pp">#include</span> <span class="str">&lt;mpi.h&gt;</span>
+<span class="pp">#include</span> <span class="str">&lt;stdio.h&gt;</span>
+
+<span class="tp">int</span> <span class="fn">main</span>(<span class="tp">int</span> argc, <span class="tp">char</span>** argv) {
+    <span class="tp">int</span> rank, size;
+
+    <span class="mpi-fn">MPI_Init</span>(&amp;argc, &amp;argv);           <span class="cm">// ← MUST be first MPI call; initialises library</span>
+
+    <span class="mpi-fn">MPI_Comm_size</span>(MPI_COMM_WORLD, &amp;size); <span class="cm">// total number of processes</span>
+    <span class="mpi-fn">MPI_Comm_rank</span>(MPI_COMM_WORLD, &amp;rank); <span class="cm">// this process's ID (0 to size-1)</span>
+
+    <span class="fn">printf</span>(<span class="str">"Hello from process %d of %d\n"</span>, rank, size);
+    <span class="cm">// Every process runs this same code — differentiated by rank</span>
+
+    <span class="mpi-fn">MPI_Finalize</span>();                    <span class="cm">// ← MUST be last MPI call; frees resources</span>
+    <span class="kw">return</span> <span class="num">0</span>;
+}</pre>
+</div>
+
+<!-- ─── POINT TO POINT ─── -->
+<div class="section-header" id="mpi-p2p" style="margin-top:40px">
+  <span class="section-pill pill-mpi">8</span>
+  <h2>Point-to-Point Communication</h2>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 MPI_Send &amp; MPI_Recv — Arguments Explained</div>
+  <pre style="background:var(--code-bg);border:1px solid var(--code-border);border-radius:6px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#cdd9e5;margin-top:10px;overflow-x:auto">MPI_Send(buf, count, datatype, dest,   tag, comm)
+         ↑    ↑      ↑         ↑        ↑    ↑
+         |    |      |         |        |    communicator (usually MPI_COMM_WORLD)
+         |    |      |         |        message label (int ≥ 0) — used to match
+         |    |      |         rank of DESTINATION process
+         |    |      MPI type (MPI_INT, MPI_DOUBLE, etc.)
+         |    number of elements to send
+         pointer to send buffer
+
+MPI_Recv(buf, count, datatype, source, tag, comm, &amp;status)
+                               ↑        ↑
+                               rank of SENDER (or MPI_ANY_SOURCE)
+                               expected tag (or MPI_ANY_TAG)</pre>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">mpi_send_recv.c — simple data exchange</span><span class="lang lang-c">C</span></div>
+  <pre><span class="tp">int</span> data[<span class="num">100</span>];
+<span class="tp">int</span> rank;
+<span class="mpi-fn">MPI_Comm_rank</span>(MPI_COMM_WORLD, &amp;rank);
+
+<span class="kw">if</span> (rank == <span class="num">0</span>) {
+    <span class="cm">// Process 0 SENDS 100 ints to process 1, tag=0</span>
+    <span class="mpi-fn">MPI_Send</span>(data, <span class="num">100</span>, MPI_INT, <span class="num">1</span>, <span class="num">0</span>, MPI_COMM_WORLD);
+    <span class="cm">// Returns only after data is safely in system buffer</span>
+
+} <span class="kw">else if</span> (rank == <span class="num">1</span>) {
+    <span class="cm">// Process 1 RECEIVES from process 0, tag=0</span>
+    <span class="mpi-fn">MPI_Recv</span>(data, <span class="num">100</span>, MPI_INT, <span class="num">0</span>, <span class="num">0</span>, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    <span class="cm">// Blocks until all 100 ints have arrived</span>
+}
+<span class="cm">// MPI_STATUS_IGNORE: we don't need extra info about the message</span></pre>
+</div>
+
+<!-- DEADLOCK -->
+<div class="construct-header">
+  <span class="construct-name">Avoiding Deadlocks</span>
+  <span class="construct-desc">The order of Send/Recv matters — wrong order causes all processes to block forever</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">deadlock_demo.c — deadlock and its fix</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ✗ DEADLOCK: both processes call Send before Recv</span>
+<span class="cm">// Process 0: Send→0 waits for Recv from process 1 which is also stuck in Send</span>
+<span class="cm">// Process 1: Send→0 waits... CIRCULAR WAIT = DEADLOCK</span>
+<span class="kw">if</span> (rank == <span class="num">0</span>) { <span class="mpi-fn">MPI_Send</span>(..., <span class="num">1</span>, ...); <span class="mpi-fn">MPI_Recv</span>(..., <span class="num">1</span>, ...); }
+<span class="kw">if</span> (rank == <span class="num">1</span>) { <span class="mpi-fn">MPI_Send</span>(..., <span class="num">0</span>, ...); <span class="mpi-fn">MPI_Recv</span>(..., <span class="num">0</span>, ...); }
+
+<span class="cm">// ✓ FIX 1: alternate order — break the circular dependency</span>
+<span class="kw">if</span> (rank == <span class="num">0</span>) { <span class="mpi-fn">MPI_Send</span>(..., <span class="num">1</span>, ...); <span class="mpi-fn">MPI_Recv</span>(..., <span class="num">1</span>, ...); }
+<span class="kw">if</span> (rank == <span class="num">1</span>) { <span class="mpi-fn">MPI_Recv</span>(..., <span class="num">0</span>, ...); <span class="mpi-fn">MPI_Send</span>(..., <span class="num">0</span>, ...); }
+<span class="cm">//              ^ Process 1 RECEIVES first, so process 0's Send can complete</span>
+
+<span class="cm">// ✓ FIX 2: MPI_Sendrecv — atomic send+receive, no deadlock possible</span>
+<span class="mpi-fn">MPI_Sendrecv</span>(send_buf, count, MPI_INT, (rank+<span class="num">1</span>)%npes, <span class="num">1</span>,
+             recv_buf, count, MPI_INT, (rank-<span class="num">1</span>+npes)%npes, <span class="num">1</span>,
+             MPI_COMM_WORLD, &amp;status);
+<span class="cm">// Simultaneously sends to right neighbour AND receives from left neighbour</span>
+
+<span class="cm">// ✓ FIX 3: even/odd alternating (ring communication pattern)</span>
+<span class="kw">if</span> (rank % <span class="num">2</span> == <span class="num">0</span>) { <span class="mpi-fn">MPI_Send</span>(...); <span class="mpi-fn">MPI_Recv</span>(...); }
+<span class="kw">else</span>               { <span class="mpi-fn">MPI_Recv</span>(...); <span class="mpi-fn">MPI_Send</span>(...); }</pre>
+</div>
+
+<!-- ─── NON-BLOCKING ─── -->
+<div class="section-header" id="mpi-nonblock" style="margin-top:40px">
+  <span class="section-pill pill-mpi">9</span>
+  <h2>Non-blocking Communication</h2>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-mpi">Blocking (MPI_Send/Recv)</div>
+    <p>Returns only when communication is <strong>safe/complete</strong>. Simple but CPU sits idle waiting for network.</p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-omp">Non-blocking (MPI_Isend/Irecv)</div>
+    <p>Returns <strong>immediately</strong> — communication happens in the background. You can do computation while waiting. Must call <code>MPI_Wait</code> before using the buffer.</p>
+  </div>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">nonblocking.c — overlap communication with computation</span><span class="lang lang-c">C</span></div>
+  <pre><span class="tp">MPI_Request</span> request;
+<span class="tp">MPI_Status</span>  status;
+<span class="tp">int</span> buffer1[<span class="num">10</span>], buffer2[<span class="num">10</span>];
+
+<span class="cm">// Start receiving NOW — returns immediately, recv happens in background</span>
+<span class="mpi-fn">MPI_Irecv</span>(buffer1, <span class="num">10</span>, MPI_INT, left, <span class="num">123</span>, MPI_COMM_WORLD, &amp;request);
+
+<span class="cm">// Meanwhile, do a blocking send (or compute something useful)</span>
+<span class="mpi-fn">MPI_Send</span>(buffer2, <span class="num">10</span>, MPI_INT, right, <span class="num">123</span>, MPI_COMM_WORLD);
+
+<span class="cm">// Do useful computation WHILE receive is in progress</span>
+<span class="fn">do_useful_work</span>();
+
+<span class="cm">// Now wait for the receive to actually complete before using buffer1</span>
+<span class="mpi-fn">MPI_Wait</span>(&amp;request, &amp;status);
+<span class="cm">// buffer1 is now safe to read</span>
+
+<span class="cm">// ─── Multiple non-blocking ops ───</span>
+<span class="tp">MPI_Request</span> reqs[<span class="num">4</span>];
+<span class="mpi-fn">MPI_Irecv</span>(&amp;buf[<span class="num">0</span>], <span class="num">1</span>, MPI_INT, prev, tag1, MPI_COMM_WORLD, &amp;reqs[<span class="num">0</span>]);
+<span class="mpi-fn">MPI_Irecv</span>(&amp;buf[<span class="num">1</span>], <span class="num">1</span>, MPI_INT, next, tag2, MPI_COMM_WORLD, &amp;reqs[<span class="num">1</span>]);
+<span class="mpi-fn">MPI_Isend</span>(&amp;rank,   <span class="num">1</span>, MPI_INT, prev, tag2, MPI_COMM_WORLD, &amp;reqs[<span class="num">2</span>]);
+<span class="mpi-fn">MPI_Isend</span>(&amp;rank,   <span class="num">1</span>, MPI_INT, next, tag1, MPI_COMM_WORLD, &amp;reqs[<span class="num">3</span>]);
+<span class="mpi-fn">MPI_Waitall</span>(<span class="num">4</span>, reqs, stats); <span class="cm">// wait for ALL 4 operations to complete</span></pre>
+</div>
+
+<div class="when-to-use">
+  <div class="when-icon">🎯</div>
+  <div class="when-content">
+    <strong>When to use non-blocking communication</strong>
+    <p>Use <code>MPI_Isend</code>/<code>MPI_Irecv</code> when you have useful computation you can do <em>while</em> the network is transferring data. This "overlaps" communication with computation, hiding latency. Critical for high-performance codes. Always call <code>MPI_Wait</code>/<code>MPI_Waitall</code> before accessing the buffer again.</p>
+  </div>
+</div>
+
+<!-- ─── COLLECTIVE ─── -->
+<div class="section-header" id="mpi-collective" style="margin-top:40px">
+  <span class="section-pill pill-mpi">10</span>
+  <h2>Collective Communication</h2>
+</div>
+
+<div class="callout callout-info">
+  <strong>Rules for ALL collectives:</strong> (1) Every process in the communicator MUST call the same collective function. (2) They are always blocking. (3) No message tags — matching is by call order.
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">collective_ops.c — all major collective operations</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ─── MPI_Bcast: root sends SAME data to ALL processes ───</span>
+<span class="cm">// Use when: one process has data that everyone needs (e.g., input parameters)</span>
+<span class="tp">int</span> n;
+<span class="kw">if</span> (rank == <span class="num">0</span>) n = <span class="num">1000</span>;  <span class="cm">// root reads/computes n</span>
+<span class="mpi-fn">MPI_Bcast</span>(&amp;n, <span class="num">1</span>, MPI_INT, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="cm">// After this: ALL processes have n=1000</span>
+
+<span class="cm">// ─── MPI_Reduce: all processes contribute, result goes to ROOT ───</span>
+<span class="cm">// Use when: compute global sum/max/min of per-process values</span>
+<span class="tp">double</span> local_sum = <span class="fn">compute_my_part</span>(rank);
+<span class="tp">double</span> global_sum;
+<span class="mpi-fn">MPI_Reduce</span>(&amp;local_sum, &amp;global_sum, <span class="num">1</span>, MPI_DOUBLE, MPI_SUM, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="cm">//          ↑            ↑            ↑  ↑           ↑        ↑  root rank</span>
+<span class="cm">// sendbuf recvbuf(root) count  type    operator</span>
+<span class="cm">// After this: ONLY process 0 has global_sum = sum of all local_sums</span>
+
+<span class="cm">// ─── MPI_Allreduce: reduce + everyone gets the result ───</span>
+<span class="cm">// Use when: ALL processes need the global result (e.g., convergence check)</span>
+<span class="mpi-fn">MPI_Allreduce</span>(&amp;local_sum, &amp;global_sum, <span class="num">1</span>, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+<span class="cm">// After: ALL processes have global_sum (equivalent to Reduce + Bcast)</span>
+
+<span class="cm">// ─── MPI_Scatter: root sends DIFFERENT chunks to each process ───</span>
+<span class="cm">// Use when: distribute work — e.g., send row i of matrix to process i</span>
+<span class="tp">float</span> bigarray[<span class="num">16</span>];   <span class="cm">// only on root</span>
+<span class="tp">float</span> mypart[<span class="num">4</span>];      <span class="cm">// each process receives 4 elements</span>
+<span class="mpi-fn">MPI_Scatter</span>(bigarray, <span class="num">4</span>, MPI_FLOAT, mypart, <span class="num">4</span>, MPI_FLOAT, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="cm">//          sendbuf  sendcnt           recvbuf recvcnt        root</span>
+<span class="cm">// Process 0 gets bigarray[0..3], Process 1 gets bigarray[4..7], etc.</span>
+
+<span class="cm">// ─── MPI_Gather: inverse of scatter ───</span>
+<span class="cm">// Use when: collect results from all processes back to root</span>
+<span class="mpi-fn">MPI_Gather</span>(mypart, <span class="num">4</span>, MPI_FLOAT, bigarray, <span class="num">4</span>, MPI_FLOAT, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="cm">// Root now has all results assembled in bigarray</span>
+
+<span class="cm">// ─── MPI_Allgather: everyone gathers from everyone ───</span>
+<span class="cm">// Use when: all processes need the complete distributed vector</span>
+<span class="tp">double</span> local_x[<span class="num">10</span>], full_x[<span class="num">10</span>*nprocs];
+<span class="mpi-fn">MPI_Allgather</span>(local_x, <span class="num">10</span>, MPI_DOUBLE, full_x, <span class="num">10</span>, MPI_DOUBLE, MPI_COMM_WORLD);
+<span class="cm">// After: ALL processes have complete full_x vector</span>
+
+<span class="cm">// ─── MPI_Scan: prefix sum across processes ───</span>
+<span class="cm">// Use when: process i needs sum of values from processes 0..i</span>
+<span class="tp">int</span> my_count, prefix_sum;
+<span class="mpi-fn">MPI_Scan</span>(&amp;my_count, &amp;prefix_sum, <span class="num">1</span>, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+<span class="cm">// Process i gets prefix_sum = my_count[0] + my_count[1] + ... + my_count[i]</span>
+
+<span class="cm">// ─── MPI_Barrier: synchronise all processes ───</span>
+<span class="mpi-fn">MPI_Barrier</span>(MPI_COMM_WORLD);  <span class="cm">// no process proceeds past here until ALL arrive</span></pre>
+</div>
+
+<div class="card">
+  <div class="card-title">📊 Collective Operations Visual Summary</div>
+  <table class="tbl">
+    <tr><th>Function</th><th>Direction</th><th>Who has result</th><th>Use case</th></tr>
+    <tr><td><code class="mpi-code">MPI_Bcast</code></td><td>1 → all</td><td>All</td><td>Broadcast parameters, input data</td></tr>
+    <tr><td><code class="mpi-code">MPI_Reduce</code></td><td>all → 1</td><td>Root only</td><td>Sum local results; root prints answer</td></tr>
+    <tr><td><code class="mpi-code">MPI_Allreduce</code></td><td>all → all</td><td>All</td><td>Convergence check; norm; all need total</td></tr>
+    <tr><td><code class="mpi-code">MPI_Scatter</code></td><td>1 → all (different)</td><td>Each gets chunk</td><td>Distribute array/matrix rows</td></tr>
+    <tr><td><code class="mpi-code">MPI_Gather</code></td><td>all → 1</td><td>Root collects all</td><td>Collect results from workers</td></tr>
+    <tr><td><code class="mpi-code">MPI_Allgather</code></td><td>all → all</td><td>All have full data</td><td>Replicate distributed vector everywhere</td></tr>
+    <tr><td><code class="mpi-code">MPI_Alltoall</code></td><td>all → all (different)</td><td>Each gets chunk from each</td><td>Matrix transpose, FFT shuffles</td></tr>
+    <tr><td><code class="mpi-code">MPI_Scan</code></td><td>prefix</td><td>Cumulative at each rank</td><td>Compute offsets for variable-length data</td></tr>
+    <tr><td><code class="mpi-code">MPI_Scatterv</code></td><td>1 → all (variable)</td><td>Each gets different count</td><td>Send upper triangle rows (different sizes)</td></tr>
+    <tr><td><code class="mpi-code">MPI_Barrier</code></td><td>—</td><td>—</td><td>Phase synchronisation</td></tr>
+  </table>
+</div>
+
+<!-- TRAPEZOIDAL EXAMPLE -->
+<div class="construct-header">
+  <span class="construct-name">Real Example:</span>
+  <span class="construct-desc">Parallel trapezoidal rule — shows Scatter → Compute → Reduce pattern</span>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">mpi_trapezoid.c — using collective ops to compute π</span><span class="lang lang-c">C</span></div>
+  <pre><span class="tp">int</span> n; <span class="tp">double</span> a, b;
+
+<span class="cm">// Process 0 reads input, broadcasts to all</span>
+<span class="kw">if</span> (rank == <span class="num">0</span>) { a = <span class="num">0.0</span>; b = <span class="num">1.0</span>; n = <span class="num">1000000</span>; }
+<span class="mpi-fn">MPI_Bcast</span>(&amp;a, <span class="num">1</span>, MPI_DOUBLE, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="mpi-fn">MPI_Bcast</span>(&amp;b, <span class="num">1</span>, MPI_DOUBLE, <span class="num">0</span>, MPI_COMM_WORLD);
+<span class="mpi-fn">MPI_Bcast</span>(&amp;n, <span class="num">1</span>, MPI_INT,    <span class="num">0</span>, MPI_COMM_WORLD);
+
+<span class="cm">// Each process computes its LOCAL integral over its sub-interval</span>
+<span class="tp">double</span> h = (b - a) / n;
+<span class="tp">int</span>    local_n  = n / comm_sz;          <span class="cm">// trapezoids per process</span>
+<span class="tp">double</span> local_a  = a + rank * local_n * h;
+<span class="tp">double</span> local_b  = local_a + local_n * h;
+<span class="tp">double</span> local_int = <span class="fn">Trap</span>(local_a, local_b, local_n, h);
+
+<span class="cm">// Reduce all local integrals → total (only root 0 needs to print)</span>
+<span class="tp">double</span> total_int;
+<span class="mpi-fn">MPI_Reduce</span>(&amp;local_int, &amp;total_int, <span class="num">1</span>, MPI_DOUBLE, MPI_SUM, <span class="num">0</span>, MPI_COMM_WORLD);
+
+<span class="kw">if</span> (rank == <span class="num">0</span>)
+    <span class="fn">printf</span>(<span class="str">"π ≈ %.15f\n"</span>, total_int);  <span class="cm">// should print ~3.14159...</span></pre>
+</div>
+
+<!-- ─── DERIVED DATATYPES ─── -->
+<div class="section-header" id="mpi-derived" style="margin-top:40px">
+  <span class="section-pill pill-mpi">11</span>
+  <h2>MPI Derived Datatypes</h2>
+</div>
+
+<div class="card">
+  <div class="card-title">💡 Why Derived Datatypes?</div>
+  <p>Primitive MPI types only send <strong>contiguous blocks</strong>. Derived types let you describe <strong>non-contiguous</strong> or <strong>mixed-type</strong> data (e.g., a matrix column, a C struct) and send it in <strong>one message</strong> instead of many — reducing latency overhead significantly.</p>
+</div>
+
+<div class="code-block">
+  <div class="code-header"><span class="filename">derived_types.c — all 4 type constructors</span><span class="lang lang-c">C</span></div>
+  <pre><span class="cm">// ══ 1. CONTIGUOUS — n consecutive elements of same type ══</span>
+<span class="cm">// Use when: sending a full row of a 2D matrix</span>
+<span class="tp">MPI_Datatype</span> rowtype;
+<span class="mpi-fn">MPI_Type_contiguous</span>(<span class="num">4</span>, MPI_FLOAT, &amp;rowtype);
+<span class="mpi-fn">MPI_Type_commit</span>(&amp;rowtype);
+<span class="mpi-fn">MPI_Send</span>(&amp;matrix[<span class="num">2</span>][<span class="num">0</span>], <span class="num">1</span>, rowtype, dest, <span class="num">0</span>, MPI_COMM_WORLD); <span class="cm">// send row 2</span>
+<span class="mpi-fn">MPI_Type_free</span>(&amp;rowtype);
+
+<span class="cm">// ══ 2. VECTOR — blocks with regular stride between them ══</span>
+<span class="cm">// Use when: sending a COLUMN of a row-major matrix (non-contiguous in memory)</span>
+<span class="tp">MPI_Datatype</span> coltype;
+<span class="cm">// count=4 blocks, 1 element each, stride=4 (=num columns), base type=MPI_FLOAT</span>
+<span class="mpi-fn">MPI_Type_vector</span>(<span class="num">4</span>, <span class="num">1</span>, <span class="num">4</span>, MPI_FLOAT, &amp;coltype);
+<span class="mpi-fn">MPI_Type_commit</span>(&amp;coltype);
+<span class="mpi-fn">MPI_Send</span>(&amp;matrix[<span class="num">0</span>][<span class="num">2</span>], <span class="num">1</span>, coltype, dest, <span class="num">0</span>, MPI_COMM_WORLD); <span class="cm">// send column 2</span>
+<span class="mpi-fn">MPI_Type_free</span>(&amp;coltype);
+
+<span class="cm">// ══ 3. INDEXED — variable-length blocks at arbitrary positions ══</span>
+<span class="cm">// Use when: sending upper triangle of matrix (rows of different lengths)</span>
+<span class="tp">int</span> blocklens[] = {<span class="num">4</span>, <span class="num">3</span>, <span class="num">2</span>, <span class="num">1</span>};  <span class="cm">// row 0: 4 elems, row 1: 3, etc.</span>
+<span class="tp">int</span> disps[]     = {<span class="num">0</span>, <span class="num">5</span>, <span class="num">10</span>, <span class="num">15</span>}; <span class="cm">// displacement of each block in elements</span>
+<span class="tp">MPI_Datatype</span> tritype;
+<span class="mpi-fn">MPI_Type_indexed</span>(<span class="num">4</span>, blocklens, disps, MPI_FLOAT, &amp;tritype);
+<span class="mpi-fn">MPI_Type_commit</span>(&amp;tritype);
+
+<span class="cm">// ══ 4. STRUCT — mixed types (like a C struct) ══</span>
+<span class="cm">// Use when: sending a particle with int coordinates + double mass</span>
+<span class="kw">typedef struct</span> { <span class="tp">int</span> x, y, z; <span class="tp">double</span> mass; } <span class="tp">Particle</span>;
+<span class="tp">Particle</span> p;
+
+<span class="tp">int</span>        blocklengths[<span class="num">4</span>] = {<span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>, <span class="num">1</span>};
+<span class="tp">MPI_Datatype</span> types[<span class="num">4</span>]      = {MPI_INT, MPI_INT, MPI_INT, MPI_DOUBLE};
+<span class="tp">MPI_Aint</span>   displacements[<span class="num">4</span>];
+
+<span class="cm">// MPI_Get_address captures ACTUAL memory addresses (handles struct padding!)</span>
+<span class="mpi-fn">MPI_Get_address</span>(&amp;p.x,    &amp;displacements[<span class="num">0</span>]);
+<span class="mpi-fn">MPI_Get_address</span>(&amp;p.y,    &amp;displacements[<span class="num">1</span>]);
+<span class="mpi-fn">MPI_Get_address</span>(&amp;p.z,    &amp;displacements[<span class="num">2</span>]);
+<span class="mpi-fn">MPI_Get_address</span>(&amp;p.mass, &amp;displacements[<span class="num">3</span>]);
+<span class="cm">// Make relative to start of struct</span>
+<span class="kw">for</span> (<span class="tp">int</span> i = <span class="num">3</span>; i &gt; <span class="num">0</span>; i--)
+    displacements[i] -= displacements[<span class="num">0</span>];
+displacements[<span class="num">0</span>] = <span class="num">0</span>;
+
+<span class="tp">MPI_Datatype</span> particle_type;
+<span class="mpi-fn">MPI_Type_create_struct</span>(<span class="num">4</span>, blocklengths, displacements, types, &amp;particle_type);
+<span class="mpi-fn">MPI_Type_commit</span>(&amp;particle_type);
+<span class="mpi-fn">MPI_Bcast</span>(&amp;p, <span class="num">1</span>, particle_type, <span class="num">0</span>, MPI_COMM_WORLD); <span class="cm">// broadcast whole struct</span>
+<span class="mpi-fn">MPI_Type_free</span>(&amp;particle_type);</pre>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 Derived Datatype Workflow</div>
+  <p style="color:var(--text-muted)">Every derived type follows three mandatory steps:</p>
+  <div class="concept" style="margin-top:12px">
+    <div class="concept-item"><div class="label label-gold">Step 1: Construct</div><p>Call <code>MPI_Type_contiguous</code> / <code>vector</code> / <code>indexed</code> / <code>create_struct</code> to describe the layout.</p></div>
+    <div class="concept-item"><div class="label label-gold">Step 2: Commit</div><p>Call <code>MPI_Type_commit(&amp;mytype)</code> — registers it with the MPI library. <strong>Required before use.</strong></p></div>
+    <div class="concept-item"><div class="label label-gold">Step 3: Free</div><p>Call <code>MPI_Type_free(&amp;mytype)</code> when done — releases MPI's internal resources.</p></div>
+  </div>
+</div>
+
+<!-- ─── CHEATSHEET ─── -->
+<div class="section-header" id="cheatsheet" style="margin-top:40px">
+  <span class="section-pill pill-gold">REF</span>
+  <h2>Quick Cheatsheet</h2>
+</div>
+
+<div class="concept">
+  <div class="concept-item">
+    <div class="label label-omp">OpenMP Constructs</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-muted)">
+      <span style="color:var(--omp)">#pragma omp parallel</span><br>
+      <span style="color:var(--omp)">#pragma omp for</span><br>
+      <span style="color:var(--omp)">#pragma omp parallel for</span><br>
+      <span style="color:var(--omp)">#pragma omp critical</span><br>
+      <span style="color:var(--omp)">#pragma omp atomic</span><br>
+      <span style="color:var(--omp)">#pragma omp barrier</span><br>
+      <span style="color:var(--omp)">#pragma omp sections</span><br>
+      <span style="color:var(--omp)">#pragma omp section</span><br>
+      <span style="color:var(--omp)">#pragma omp single</span><br>
+      <span style="color:var(--omp)">#pragma omp task</span><br>
+      <span style="color:var(--omp)">#pragma omp taskwait</span><br>
+      <span style="color:var(--omp)">#pragma omp master</span>
+    </p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-omp">Key OpenMP Functions</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-muted)">
+      <span style="color:var(--text)">omp_get_thread_num()</span><br>
+      <span style="color:var(--text)">omp_get_num_threads()</span><br>
+      <span style="color:var(--text)">omp_set_num_threads(n)</span><br>
+      <span style="color:var(--text)">omp_get_wtime()</span><br>
+      <span style="color:var(--text)">omp_set_dynamic(0/1)</span><br>
+      <span style="color:var(--text)">omp_get_dynamic()</span>
+    </p>
+    <br>
+    <div class="label label-gold" style="margin-top:4px">Environment Variables</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-muted)">
+      <span style="color:var(--gold)">OMP_NUM_THREADS=8</span><br>
+      <span style="color:var(--gold)">OMP_SCHEDULE="dynamic,4"</span><br>
+      <span style="color:var(--gold)">OMP_DYNAMIC=TRUE</span><br>
+      <span style="color:var(--gold)">OMP_NESTED=TRUE</span>
+    </p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-mpi">Core MPI Functions</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:2;color:var(--text-muted)">
+      <span style="color:var(--mpi)">MPI_Init(&amp;argc, &amp;argv)</span><br>
+      <span style="color:var(--mpi)">MPI_Finalize()</span><br>
+      <span style="color:var(--mpi)">MPI_Comm_size(comm, &amp;n)</span><br>
+      <span style="color:var(--mpi)">MPI_Comm_rank(comm, &amp;r)</span><br>
+      <span style="color:var(--mpi)">MPI_Send(buf,cnt,type,dest,tag,comm)</span><br>
+      <span style="color:var(--mpi)">MPI_Recv(buf,cnt,type,src,tag,comm,&amp;st)</span><br>
+      <span style="color:var(--mpi)">MPI_Isend(..., &amp;req)</span><br>
+      <span style="color:var(--mpi)">MPI_Irecv(..., &amp;req)</span><br>
+      <span style="color:var(--mpi)">MPI_Wait(&amp;req, &amp;status)</span><br>
+      <span style="color:var(--mpi)">MPI_Waitall(n, reqs, stats)</span><br>
+      <span style="color:var(--mpi)">MPI_Sendrecv(...)</span><br>
+      <span style="color:var(--mpi)">MPI_Wtime()</span>
+    </p>
+  </div>
+  <div class="concept-item">
+    <div class="label label-mpi">MPI Datatypes</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-muted)">
+      MPI_INT → <span style="color:var(--text)">int</span><br>
+      MPI_LONG → <span style="color:var(--text)">long</span><br>
+      MPI_FLOAT → <span style="color:var(--text)">float</span><br>
+      MPI_DOUBLE → <span style="color:var(--text)">double</span><br>
+      MPI_CHAR → <span style="color:var(--text)">char</span>
+    </p>
+    <br>
+    <div class="label label-mpi" style="margin-top:4px">MPI_Reduce Operators</div>
+    <p style="font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;color:var(--text-muted)">
+      MPI_SUM · MPI_PROD<br>
+      MPI_MAX · MPI_MIN<br>
+      MPI_LAND · MPI_LOR<br>
+      MPI_BAND · MPI_BOR<br>
+      MPI_MAXLOC · MPI_MINLOC
+    </p>
+  </div>
+</div>
+
+<div class="callout callout-warn" style="margin-top:32px">
+  <strong>🔑 Key Exam Points:</strong><br>
+  OpenMP: always match <code>parallel</code> with a worksharing construct; use <code>reduction</code> for accumulations; false sharing happens even with "no" shared variables; <code>task</code> needs <code>single</code> to avoid duplicate task creation.<br><br>
+  MPI: every process calls collective functions; deadlock if both processes Send before Recv; always call <code>MPI_Type_commit</code> before using derived types; <code>MPI_Isend/Irecv</code> returns immediately — don't touch the buffer until <code>MPI_Wait</code>.
+</div>
+
+</div><!-- /wrapper -->
+</body>
+</html>
